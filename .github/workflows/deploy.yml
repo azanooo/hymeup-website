@@ -11,32 +11,23 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build
+  # Pull requests: type-check + build only, no deploy
+  check:
+    name: Build check
+    if: github.event_name == 'pull_request'
     runs-on: [self-hosted, Linux, X64]
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-
       - run: npm ci
-
       # `npm run build` runs `tsc -b` first, so type errors fail the pipeline
       - run: npm run build
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist
-          retention-days: 7
-          if-no-files-found: error
-
+  # Push to dev -> dev env, push to main -> production env
   deploy:
     name: Deploy (${{ github.ref_name == 'main' && 'production' || 'dev' }})
-    needs: build
-    # PRs only build; pushes to dev/main (and manual runs) deploy
     if: github.event_name != 'pull_request'
     runs-on: [self-hosted, Linux, X64]
     environment: ${{ github.ref_name == 'main' && 'production' || 'dev' }}
@@ -50,10 +41,15 @@ jobs:
       SITE_URL: ${{ vars.SITE_URL }}
       KEEP_RELEASES: 5
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
-          name: dist
-          path: dist
+          node-version: 20
+
+      - run: npm ci
+
+      - run: npm run build
 
       - name: Configure SSH
         env:
@@ -97,3 +93,8 @@ jobs:
             echo "attempt $i: $code"; sleep 4
           done
           echo "Smoke test failed for ${SITE_URL}" && exit 1
+
+      # Don't leave the deploy key on a shared runner
+      - name: Cleanup SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy ~/.ssh/config
