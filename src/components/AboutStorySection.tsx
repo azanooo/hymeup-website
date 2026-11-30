@@ -35,6 +35,8 @@ export const AboutStorySection: React.FC<AboutStorySectionProps> = ({
               <img
                 src={BRAND_IMAGES.heroBeachTube}
                 alt="Hy·Me·Up! Clear Sky Clear Skin"
+                loading="lazy"
+                decoding="async"
               />
             </div>
             <div className="about-story-copy">
@@ -111,16 +113,16 @@ export const AboutStorySection: React.FC<AboutStorySectionProps> = ({
 
           <div className="about-gallery-grid">
             <figure className="about-gallery-item liquid-glass-card">
-              <img src={BRAND_IMAGES.clearSkyWoman1} alt="Clear sky protection portrait" />
+              <img src={BRAND_IMAGES.clearSkyWoman1} alt="Clear sky protection portrait" loading="lazy" decoding="async" />
             </figure>
             <figure className="about-gallery-item liquid-glass-card">
-              <img src={BRAND_IMAGES.clearSkyMan} alt="Effortless daily skincare outdoors" />
+              <img src={BRAND_IMAGES.clearSkyMan} alt="Effortless daily skincare outdoors" loading="lazy" decoding="async" />
             </figure>
             <figure className="about-gallery-item liquid-glass-card">
-              <img src={BRAND_IMAGES.clearSkyWoman2} alt="Sunlit skin protection" />
+              <img src={BRAND_IMAGES.clearSkyWoman2} alt="Sunlit skin protection" loading="lazy" decoding="async" />
             </figure>
             <figure className="about-gallery-item liquid-glass-card">
-              <img src={BRAND_IMAGES.heroGardenNature} alt="Hy·Me·Up! Hybrid Complete Sunscreen outdoors" />
+              <img src={BRAND_IMAGES.heroGardenNature} alt="Hy·Me·Up! Hybrid Complete Sunscreen outdoors" loading="lazy" decoding="async" />
             </figure>
           </div>
         </div>

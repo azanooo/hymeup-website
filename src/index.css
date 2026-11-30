@@ -395,7 +395,7 @@ a:focus-visible {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 1px;
   background: var(--crystal-rim-pill);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
@@ -528,7 +528,7 @@ a:focus-visible {
 
 @media (hover: hover) and (pointer: fine) {
   .liquid-cta:hover {
-    transform: translate3d(calc(var(--dx) * 4px), calc(var(--dy) * 3px - 2px), 0) scale(1.03, 1.015);
+    transform: translate3d(calc(var(--dx) * 2px), calc(var(--dy) * 1.5px), 0) scale(1.04);
     background: var(--crystal-fill-hover);
     box-shadow:
       0 20px 44px -6px rgba(4, 24, 50, 0.26),
@@ -538,11 +538,6 @@ a:focus-visible {
       inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96),
       inset 2px 0 4px rgba(10, 124, 193, 0.08),
       inset -2px 0 4px rgba(10, 124, 193, 0.08);
-  }
-
-  /* Morphing Liquid Glass: elastic surface-tension meniscus + dynamic Fresnel specular rim */
-  .morphing-glass:not(.liquid-cta--icon):hover {
-    border-radius: 30px 24px 32px 22px / 24px 30px 22px 32px;
   }
 
   .morphing-glass:hover::before {
@@ -562,20 +557,15 @@ a:focus-visible {
     opacity: 1;
   }
 
-  .liquid-cta:hover .liquid-cta__glint {
-    opacity: 1;
-    animation: liquidShimmerSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
   .liquid-cta:hover .liquid-cta__sparkle {
-    transform: rotate(45deg) scale(1.24);
+    transform: scale(1.1);
     opacity: 1;
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.95));
   }
 }
 
 .liquid-cta:active {
-  transform: translateY(0) scale(0.96);
+  transform: scale(0.95);
+  transition-duration: 0.14s;
   box-shadow:
     0 8px 20px -4px rgba(4, 24, 50, 0.28),
     0 2px 6px rgba(4, 24, 50, 0.18),
@@ -596,14 +586,13 @@ a:focus-visible {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 1);
-  box-shadow:
-    0 0 16px rgba(255, 255, 255, 1),
-    0 0 24px rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
   animation: liquidBurstRing 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .liquid-cta__burst-star {
+  display: none;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -2351,10 +2340,9 @@ a:focus-visible {
   width: 100%;
   max-width: 860px;
   max-height: 88dvh;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  padding: 36px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border-radius: 36px;
   background: linear-gradient(
     145deg,
@@ -2402,6 +2390,19 @@ a:focus-visible {
 /* Contact Pop-Up uses sleeker compact proportions on the same crystal glass */
 .liquid-glass-modal--contact {
   max-width: 700px;
+}
+
+/* Inner scroller: padding + scroll here so the outer glass rim never scrolls with content */
+.modal-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 36px;
+}
+
+.liquid-glass-modal--contact .modal-scroll {
   padding: 36px 38px;
 }
 
@@ -2932,6 +2933,10 @@ a:focus-visible {
   margin-top: 2px;
 }
 
+.quadrant-legend {
+  display: none;
+}
+
 .modal-story-banner {
   position: relative;
   height: 220px;
@@ -3180,12 +3185,101 @@ a:focus-visible {
     grid-template-columns: 1fr;
   }
 
-  .liquid-glass-modal {
+  .liquid-glass-modal .modal-scroll {
     padding: 24px 22px;
   }
 
-  .liquid-glass-modal--contact {
+  /* Where We Stand map on phones: numbered dots + legend instead of overlapping labels */
+  .quadrant-box {
+    height: 320px;
+  }
+
+  .quadrant-center,
+  .quadrant-peer-name,
+  .quadrant-peer-spec,
+  .quadrant-brand-detail {
+    display: none;
+  }
+
+  .quadrant-ring--outer {
+    width: 240px;
+    height: 240px;
+  }
+
+  .quadrant-ring--inner {
+    width: 160px;
+    height: 160px;
+  }
+
+  .quadrant-peer-dot::after {
+    content: attr(data-n);
+  }
+
+  .quadrant-peer-dot {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(4, 24, 50, 0.28);
+  }
+
+  .quadrant-brand {
+    padding: 8px 12px;
+  }
+
+  .quadrant-legend {
+    display: grid;
+    gap: 8px;
+    list-style: none;
+    margin: 0 0 14px;
+    padding: 0;
+  }
+
+  .quadrant-legend li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .quadrant-legend-n {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--ink-primary);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .quadrant-legend-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+  }
+
+  .quadrant-legend-text strong {
+    font-size: 13px;
+    color: var(--ink-primary);
+  }
+
+  .quadrant-legend-text em {
+    font-style: normal;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+  }
+
+  .liquid-glass-modal--contact .modal-scroll {
     padding: 26px 24px;
+  }
+
+  .liquid-glass-modal--contact {
     border-radius: 28px;
   }
 }
@@ -3197,4 +3291,14 @@ a:focus-visible {
   .liquid-glass-modal.is-open .modal-glass-sheen {
     animation: none;
   }
+}
+
+
+/* =========================================================================
+   Real lens refraction for buttons (Chromium: backdrop-filter:url()).
+   Filter + support check live in LiquidGlassFilters; others keep the blur.
+   ========================================================================= */
+.lg-refract .liquid-cta,
+.lg-refract .liquid-cta:hover {
+  backdrop-filter: url(#ios-glass-btn) blur(3px) saturate(185%) brightness(1.06);
 }

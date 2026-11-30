@@ -189,7 +189,7 @@ export const HorizontalShowcase: React.FC<HorizontalShowcaseProps> = ({
               }}
             >
               <div className={`hscroll-card-media ${card.isCutout ? 'is-cutout' : ''}`}>
-                <img src={card.image} alt={card.title} />
+                <img src={card.image} alt={card.title} loading="lazy" decoding="async" />
               </div>
 
               <div className="hscroll-card-body">

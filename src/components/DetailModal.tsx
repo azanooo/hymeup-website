@@ -458,13 +458,13 @@ export const DetailModal: React.FC<DetailModalProps> = ({
             <span className="quadrant-label quadrant-label--left">{pos.axes.left}</span>
             <span className="quadrant-label quadrant-label--right">{pos.axes.right}</span>
 
-            {pos.peers.map((peer) => (
+            {pos.peers.map((peer, i) => (
               <div
                 key={peer.name}
                 className="quadrant-peer"
                 style={{ left: `${peer.x}%`, top: `${peer.y}%` }}
               >
-                <div className="quadrant-peer-dot" />
+                <div className="quadrant-peer-dot" data-n={i + 1} />
                 <div className="quadrant-peer-name">{peer.name}</div>
                 <div className="quadrant-peer-spec">{peer.spec}</div>
               </div>
@@ -476,6 +476,19 @@ export const DetailModal: React.FC<DetailModalProps> = ({
               <div className="quadrant-brand-detail">{pos.brandPoint.detail}</div>
             </div>
           </div>
+
+          {/* Mobile-only legend: names live here so the map itself never overlaps */}
+          <ol className="quadrant-legend">
+            {pos.peers.map((peer, i) => (
+              <li key={peer.name}>
+                <span className="quadrant-legend-n">{i + 1}</span>
+                <span className="quadrant-legend-text">
+                  <strong>{peer.name}</strong>
+                  <em>{peer.spec}</em>
+                </span>
+              </li>
+            ))}
+          </ol>
 
           <p className="modal-disclaimer">{pos.positionStatement}</p>
         </div>
@@ -580,22 +593,24 @@ export const DetailModal: React.FC<DetailModalProps> = ({
       aria-modal="true"
     >
       <div
-        ref={modalCardRef}
         className={`modal-card liquid-glass-modal ${isContact ? 'liquid-glass-modal--contact' : ''} ${stateClass}`}
         onClick={(e) => e.stopPropagation()}
       >
         <span className="modal-glass-sheen" aria-hidden="true" />
-        <LiquidButton
-          variant="icon"
-          size="sm"
-          className="modal-close-btn"
-          ariaLabel="Close modal"
-          showSparkle={false}
-          onClick={onClose}
-        >
-          <X size={16} />
-        </LiquidButton>
-        {renderBody()}
+        {/* Scroll lives in this inner wrapper so the glass rim/caustics stay pinned to the outer edge */}
+        <div ref={modalCardRef} className="modal-scroll">
+          <LiquidButton
+            variant="icon"
+            size="sm"
+            className="modal-close-btn"
+            ariaLabel="Close modal"
+            showSparkle={false}
+            onClick={onClose}
+          >
+            <X size={16} />
+          </LiquidButton>
+          {renderBody()}
+        </div>
       </div>
     </div>
   );

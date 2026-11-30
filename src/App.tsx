@@ -22,6 +22,25 @@ export const App: React.FC = () => {
   );
   const pendingSectionRef = useRef<string | null>(null);
   const [modalTarget, setModalTarget] = useState<ModalTarget | null>(null);
+  // True while the open modal owns a history entry, so Back closes the modal first
+  const modalHistoryRef = useRef(false);
+
+  const openModal = useCallback((target: ModalTarget) => {
+    if (!modalHistoryRef.current) {
+      window.history.pushState({ modal: true }, '', window.location.href);
+      modalHistoryRef.current = true;
+    }
+    setModalTarget(target);
+  }, []);
+
+  const closeModal = useCallback(() => {
+    if (modalHistoryRef.current) {
+      // popstate handler clears the modal and the history flag
+      window.history.back();
+    } else {
+      setModalTarget(null);
+    }
+  }, []);
 
   const content = SITE_CONTENT[lang];
 
@@ -38,6 +57,11 @@ export const App: React.FC = () => {
   // Sync with browser back/forward buttons
   useEffect(() => {
     const onPopState = () => {
+      if (modalHistoryRef.current) {
+        modalHistoryRef.current = false;
+        setModalTarget(null);
+        return;
+      }
       setPage(getRouteFromPath(window.location.pathname));
     };
     window.addEventListener('popstate', onPopState);
@@ -78,7 +102,12 @@ export const App: React.FC = () => {
   const handleNavigate = useCallback(
     (targetPage: PageRoute, sectionId?: string) => {
       const targetPath = targetPage === 'product' ? '/product' : '/';
-      if (window.location.pathname !== targetPath) {
+      if (modalHistoryRef.current) {
+        // Navigating away with a modal open: reuse its history entry instead of stacking another
+        modalHistoryRef.current = false;
+        setModalTarget(null);
+        window.history.replaceState({}, '', targetPath);
+      } else if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
       }
 
@@ -116,7 +145,7 @@ export const App: React.FC = () => {
         content={content}
         currentPage={page}
         onNavigate={handleNavigate}
-        onOpenModal={(target) => setModalTarget(target)}
+        onOpenModal={openModal}
       />
 
       <main className="hymeup-main">
@@ -128,20 +157,20 @@ export const App: React.FC = () => {
             {/* Stage 4: Seamless BG.png -> Scroll Down Glides Sideways (Horizontal Pin) */}
             <HorizontalShowcase
               content={content}
-              onOpenModal={(target) => setModalTarget(target)}
+              onOpenModal={openModal}
             />
 
             {/* Stage 5: Vertical Scroll Resumes -> About Story (concise Home flow) */}
             <AboutStorySection
               content={content}
-              onOpenModal={(target) => setModalTarget(target)}
+              onOpenModal={openModal}
             />
           </>
         ) : (
           /* Dedicated /product Page for Full Formula Specs, 4 Pillars & 10 Key Actives */
           <ProductShowcaseSection
             content={content}
-            onOpenModal={(target) => setModalTarget(target)}
+            onOpenModal={openModal}
             onBackHome={() => handleNavigate('home')}
           />
         )}
@@ -152,14 +181,14 @@ export const App: React.FC = () => {
         currentPage={page}
         onChangeLanguage={(nextLang) => setLang(nextLang)}
         onNavigate={handleNavigate}
-        onOpenModal={(target) => setModalTarget(target)}
+        onOpenModal={openModal}
       />
 
       <DetailModal
         target={modalTarget}
         content={content}
-        onClose={() => setModalTarget(null)}
-        onSwitchTarget={(nextTarget) => setModalTarget(nextTarget)}
+        onClose={closeModal}
+        onSwitchTarget={openModal}
       />
     </div>
   );

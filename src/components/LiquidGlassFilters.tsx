@@ -80,7 +80,7 @@ function buildLensDisplacementMap({ width, height, radius, bezel }: MapSpec): st
 }
 
 export const LiquidGlassFilters: React.FC = () => {
-  const [maps, setMaps] = useState<{ pill: string; card: string; modal: string } | null>(null);
+  const [maps, setMaps] = useState<{ pill: string; card: string; modal: string; btn: string } | null>(null);
 
   useEffect(() => {
     // Skip heavy SVG feDisplacementMap filters on mobile/touch GPUs for locked 60/120fps smooth scrolling
@@ -105,7 +105,18 @@ export const LiquidGlassFilters: React.FC = () => {
       radius: 28,
       bezel: 28,
     });
-    setMaps({ pill, card, modal });
+    const btn = buildLensDisplacementMap({
+      width: 240,
+      height: 64,
+      radius: 32,
+      bezel: 15,
+    });
+    setMaps({ pill, card, modal, btn });
+
+    // Real refraction via backdrop-filter:url() only works in Chromium; gate the CSS on support
+    if (window.CSS?.supports?.('backdrop-filter', 'url(#ios-glass-btn)')) {
+      document.documentElement.classList.add('lg-refract');
+    }
   }, []);
 
   if (!maps) return null;
@@ -123,6 +134,33 @@ export const LiquidGlassFilters: React.FC = () => {
       }}
     >
       <defs>
+        {/* Button lens: thin curved bezel that bends the backdrop like Apple's glass controls */}
+        <filter
+          id="ios-glass-btn"
+          x="0%"
+          y="0%"
+          width="100%"
+          height="100%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feImage
+            href={maps.btn}
+            x="0"
+            y="0"
+            width="100%"
+            height="100%"
+            preserveAspectRatio="none"
+            result="btnMap"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="btnMap"
+            scale="22"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+
         {/* Ultra-Clear Crystal Pill Lens Refraction */}
         <filter
           id="ios-glass-pill"

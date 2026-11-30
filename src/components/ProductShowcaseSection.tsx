@@ -315,9 +315,15 @@ export const ProductShowcaseSection: React.FC<ProductShowcaseSectionProps> = ({
                   className="product-photo-track"
                   style={{ transform: `translate3d(-${photoSide * 50}%, 0, 0)` }}
                 >
-                  {slides.map((slide) => (
+                  {slides.map((slide, slideIndex) => (
                     <div key={slide.id} className="product-photo-slide">
-                      <img src={slide.src} alt={slide.alt} className="product-photo-img" />
+                      <img
+                        src={slide.src}
+                        alt={slide.alt}
+                        className="product-photo-img"
+                        loading={slideIndex === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                      />
                     </div>
                   ))}
                 </div>
