@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     steps:
       - uses: actions/checkout@v4
 
@@ -39,7 +39,7 @@ jobs:
     needs: build
     # PRs only build; pushes to dev/main (and manual runs) deploy
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64]
     environment: ${{ github.ref_name == 'main' && 'production' || 'dev' }}
     concurrency:
       group: deploy-${{ github.ref_name == 'main' && 'production' || 'dev' }}
