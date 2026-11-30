@@ -7,6 +7,6 @@ export const BRAND_LINKS = {
 
 export const HERO_MEDIA = {
   videoSrc: '/media/hero-scroll.mp4?v=2',
-  mobileVideoSrc: '/media/hero-scroll-mobile.mp4?v=1',
+  mobileVideoSrc: '/media/hero-scroll-mobile-hd.mp4?v=1',
   posterSrc: '/media/hero-poster.jpg?v=2',
 } as const;
