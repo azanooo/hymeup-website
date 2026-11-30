@@ -1,0 +1,100 @@
+name: Build & Deploy
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      # `npm run build` runs `tsc -b` first, so type errors fail the pipeline
+      - run: npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy (${{ github.ref_name == 'main' && 'production' || 'dev' }})
+    needs: build
+    # PRs only build; pushes to dev/main (and manual runs) deploy
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'main' && 'production' || 'dev' }}
+    concurrency:
+      group: deploy-${{ github.ref_name == 'main' && 'production' || 'dev' }}
+      cancel-in-progress: false
+    env:
+      SSH_HOST: ${{ vars.SSH_HOST }}
+      SSH_USER: ${{ vars.SSH_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      KEEP_RELEASES: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CONF
+          Host target
+            HostName ${SSH_HOST}
+            User ${SSH_USER}
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          CONF
+
+      - name: Upload release
+        run: |
+          RELEASE="$(date -u +%Y%m%d%H%M%S)-${GITHUB_SHA::7}"
+          echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
+          rsync -az --delete dist/ "target:${DEPLOY_PATH}/releases/${RELEASE}/"
+
+      - name: Activate release (atomic symlink swap)
+        run: |
+          ssh target "set -e
+            cd '${DEPLOY_PATH}'
+            ln -sfn 'releases/${RELEASE}' current.tmp
+            mv -Tf current.tmp current
+            # prune old releases, always keep the active one
+            ls -1dt releases/*/ | tail -n +$((KEEP_RELEASES + 1)) | grep -v \"\$(readlink current)\" | xargs -r rm -rf
+          "
+
+      - name: Smoke test
+        run: |
+          for i in 1 2 3 4 5; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${SITE_URL}/product" || true)
+            [ "$code" = "200" ] && echo "OK ${SITE_URL} -> $code" && exit 0
+            echo "attempt $i: $code"; sleep 4
+          done
+          echo "Smoke test failed for ${SITE_URL}" && exit 1
